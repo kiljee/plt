@@ -22,7 +22,7 @@ const renderBanner = () => `
   <tr>
     <td style="padding: 24px 24px 20px 24px; background-color: ${STYLES.banner};">
       <p style="margin: 0; font-family: ${FONT_FAMILY}; font-size: 18px; font-weight: bold; color: ${STYLES.bannerText};">
-        REZERVACIJA NIJE POTVRĐENA
+        Uplata još nije evidentirana
       </p>
     </td>
   </tr>
@@ -46,10 +46,10 @@ const renderBody = (data: ReservationFollowUpData) => `
   <tr>
     <td style="padding: 0 24px 24px 24px;">
       <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
-        Poštovani <strong>${escapeHtml(data.customerName || "Korisniče")}</strong>,
+        Zdravo! 🌷
       </p>
       <p style="margin: 0 0 20px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
-        Prošlo je 48 sati od vaše rezervacije, a ona još uvek nije potvrđena. Izaberite da li vam treba još 24 sata ili odustajete.
+        Prošlo je 48 sati od kreiranja Vaše rezervacije, a uplata još uvek nije evidentirana.
       </p>
 
       <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin-bottom: 20px; border: 1px solid ${STYLES.border};">
@@ -69,25 +69,30 @@ const renderBody = (data: ReservationFollowUpData) => `
       </table>
 
       <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
-        Svaki link otvara stranicu. Ništa se ne menja dok na njoj ne potvrdite izbor.
-      </p>
-      ${renderButton(data.extendUrl, "Treba mi još 24h", true)}
-      ${renderButton(data.cancelUrl, "Odustajem", false)}
-      <p style="margin: 8px 0 0 0; font-family: ${FONT_FAMILY}; font-size: 13px; color: ${STYLES.textMuted}; line-height: 1.6;">
-        Produženje: <a href="${escapeHtml(data.extendUrl)}" style="color: ${STYLES.primary}; word-break: break-all;">${escapeHtml(data.extendUrl)}</a>
-      </p>
-      <p style="margin: 8px 0 20px 0; font-family: ${FONT_FAMILY}; font-size: 13px; color: ${STYLES.textMuted}; line-height: 1.6;">
-        Odustajanje: <a href="${escapeHtml(data.cancelUrl)}" style="color: ${STYLES.primary}; word-break: break-all;">${escapeHtml(data.cancelUrl)}</a>
+        Ukoliko ste uplatu već izvršili, možete nam poslati potvrdu o uplati na <a href="mailto:${COMPANY.email}" style="color: ${STYLES.primary};">${COMPANY.email}</a> ili putem poruke na <strong>${COMPANY.phone}</strong>, kako bismo mogli da evidentiramo Vašu rezervaciju.
       </p>
       <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
-        Ako ne izaberete ništa, rezervacija ostaje nepotvrđena. Ovo pitanje šaljemo samo jednom.
+        Ako Vam je potrebno još malo vremena za uplatu, slobodno nam se javite putem jednog od navedenih kontakata - potrudićemo se da pronađemo odgovarajuće rešenje.
       </p>
-      <p style="margin: 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.textMuted}; line-height: 1.6;">
-        Za sva pitanja nas možete kontaktirati na <strong>${COMPANY.phone}</strong> ili <strong>${COMPANY.email}</strong>.
+      <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
+        Ukoliko ste u međuvremenu promenili planove i želite da otkažete rezervaciju, biće nam dovoljno da izaberete tu opciju kako bismo termin mogli da ponudimo drugim zainteresovanima.
       </p>
-      <p style="margin: 16px 0 0 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text};">
-        Srdačan pozdrav,<br/>
-        <strong>Paleto.rs</strong>
+      <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
+        Molimo Vas da izaberete jednu od ponuđenih opcija:
+      </p>
+      ${renderButton(data.extendUrl, "Potrebno mi je još 24 sata", true)}
+      ${renderButton(data.cancelUrl, "Odustajem od rezervacije", false)}
+      <p style="margin: 8px 0 0 0; font-family: ${FONT_FAMILY}; font-size: 13px; color: ${STYLES.textMuted}; line-height: 1.6;">
+        Potrebno mi je još 24 sata: <a href="${escapeHtml(data.extendUrl)}" style="color: ${STYLES.primary}; word-break: break-all;">${escapeHtml(data.extendUrl)}</a>
+      </p>
+      <p style="margin: 8px 0 20px 0; font-family: ${FONT_FAMILY}; font-size: 13px; color: ${STYLES.textMuted}; line-height: 1.6;">
+        Odustajem od rezervacije: <a href="${escapeHtml(data.cancelUrl)}" style="color: ${STYLES.primary}; word-break: break-all;">${escapeHtml(data.cancelUrl)}</a>
+      </p>
+      <p style="margin: 0 0 16px 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; line-height: 1.6;">
+        Hvala Vam na interesovanju i nadamo se da se uskoro vidimo! 💌
+      </p>
+      <p style="margin: 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text};">
+        Paleto 🎨
       </p>
     </td>
   </tr>
@@ -114,7 +119,7 @@ export const buildReservationFollowUpHtml = (data: ReservationFollowUpData): str
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rezervacija nije potvrđena</title>
+  <title>Uplata još nije evidentirana</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: ${FONT_FAMILY}; font-size: 14px; color: ${STYLES.text}; background-color: ${STYLES.bgLight};">
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; max-width: 600px; margin: 0 auto; background-color: ${STYLES.white};">

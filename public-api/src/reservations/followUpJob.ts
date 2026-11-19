@@ -74,7 +74,7 @@ export const checkPendingReservationFollowUps: CheckPendingReservationFollowUps<
     try {
       await sendEmail({
         to: reservation.email,
-        subject: "Rezervacija nije potvrđena – Paleto.rs",
+        subject: "Uplata još nije evidentirana – Paleto.rs",
         text: buildReservationFollowUpText(emailData),
         html: buildReservationFollowUpHtml(emailData),
       });
