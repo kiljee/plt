@@ -4,6 +4,7 @@ import { HttpError } from "wasp/server";
 import type { GetAdminEventsForRange } from "wasp/server/operations";
 import type { EventLocationType } from "../reservations/types";
 import { EventStatus } from "./constants";
+import { eventListOrderBy } from "./eventList";
 
 dayjs.extend(utc);
 
@@ -42,7 +43,8 @@ export const getAdminEventsForRange: GetAdminEventsForRange<
     throw new HttpError(403, "Samo admin može videti kalendar radionica.");
   }
 
-  const startRaw = typeof args?.rangeStartIso === "string" ? args.rangeStartIso : "";
+  const startRaw =
+    typeof args?.rangeStartIso === "string" ? args.rangeStartIso : "";
   const endRaw = typeof args?.rangeEndIso === "string" ? args.rangeEndIso : "";
   const start = new Date(startRaw);
   const end = new Date(endRaw);
@@ -75,7 +77,7 @@ export const getAdminEventsForRange: GetAdminEventsForRange<
 
   const events = await context.entities.Event.findMany({
     where,
-    orderBy: [{ date: "asc" }, { startTime: "asc" }],
+    orderBy: eventListOrderBy("asc"),
     select: {
       id: true,
       title: true,

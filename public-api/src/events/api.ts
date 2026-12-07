@@ -2,7 +2,16 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc.js";
 import type { GetEventsPublic } from "wasp/server/api";
 import { parsePaginationParams } from "../lib/pagination";
-import { EventStatus, EVENT_PUBLIC_SELECT, type EventPublicRow } from "./constants";
+import {
+  EventStatus,
+  EVENT_PUBLIC_SELECT,
+  type EventPublicRow,
+} from "./constants";
+import {
+  buildPublicEventWhere,
+  eventListOrderBy,
+  fetchOrderedEventPage,
+} from "./eventList";
 
 dayjs.extend(utc);
 
@@ -26,7 +35,8 @@ const getReservedSeatsByEventId = async (
 
   const reservedByEvent: Record<string, number> = {};
   for (const r of reservations) {
-    reservedByEvent[r.eventId] = (reservedByEvent[r.eventId] ?? 0) + (r.seats ?? 1);
+    reservedByEvent[r.eventId] =
+      (reservedByEvent[r.eventId] ?? 0) + (r.seats ?? 1);
   }
   return reservedByEvent;
 };
@@ -37,19 +47,18 @@ const parseYearMonth = (
 ): { year: number; month: number } | null => {
   const y = typeof yearRaw === "string" ? Number(yearRaw) : NaN;
   const m = typeof monthRaw === "string" ? Number(monthRaw) : NaN;
-  if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return null;
+  if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12)
+    return null;
   if (y < 1970 || y > 2100) return null;
   return { year: y, month: m };
 };
-
-const upcomingOrderBy = [{ date: "asc" as const }, { startTime: "asc" as const }] as const;
 
 export const getEventsPublic: GetEventsPublic = async (req, res, context) => {
   const location = req.query.location as string | undefined;
   const locationFilter =
     location && LOCATIONS.includes(location as (typeof LOCATIONS)[number])
-      ? { location }
-      : {};
+      ? location
+      : undefined;
 
   const q = req.query as Record<string, string | string[] | undefined>;
   const ym = parseYearMonth(q.year, q.month);
@@ -73,15 +82,16 @@ export const getEventsPublic: GetEventsPublic = async (req, res, context) => {
     const today = dayjs.utc().startOf("day").toDate();
     const rangeStart = today > monthStart ? today : monthStart;
 
-    const whereMonth = {
+    const whereMonth = buildPublicEventWhere({
       status: EventStatus.ACTIVE,
-      ...locationFilter,
-      date: { gte: rangeStart, lt: monthEndExclusive },
-    };
+      location: locationFilter,
+      rangeStart,
+      rangeEndExclusive: monthEndExclusive,
+    });
 
     const inMonth = (await context.entities.Event.findMany({
       where: whereMonth,
-      orderBy: [...upcomingOrderBy],
+      orderBy: eventListOrderBy("asc"),
       select: EVENT_PUBLIC_SELECT,
     })) as EventPublicRow[];
 
@@ -100,25 +110,35 @@ export const getEventsPublic: GetEventsPublic = async (req, res, context) => {
   }
 
   const today = dayjs.utc().startOf("day").toDate();
-  const where = {
+  const where = buildPublicEventWhere({
     status: EventStatus.ACTIVE,
-    ...locationFilter,
-    date: { gte: today },
-  };
+    location: locationFilter,
+    rangeStart: today,
+  });
   const { pageSize, skip } = parsePaginationParams(
     req.query as Record<string, string | string[] | undefined>,
   );
 
-  const [totalCount, page] = await Promise.all([
-    context.entities.Event.count({ where }),
-    context.entities.Event.findMany({
+  const { totalCount, events: page } = await fetchOrderedEventPage<
+    EventPublicRow,
+    typeof where
+  >(
+    {
+      count: (args) => context.entities.Event.count(args),
+      findMany: (args) =>
+        context.entities.Event.findMany({
+          ...args,
+          select: EVENT_PUBLIC_SELECT,
+        }) as Promise<EventPublicRow[]>,
+    },
+    {
       where,
-      orderBy: [...upcomingOrderBy],
+      direction: "asc",
       skip,
       take: pageSize,
       select: EVENT_PUBLIC_SELECT,
-    }) as Promise<EventPublicRow[]>,
-  ]);
+    },
+  );
 
   const reservedByEvent = await getReservedSeatsByEventId(
     context,

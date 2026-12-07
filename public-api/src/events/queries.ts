@@ -1,8 +1,13 @@
-import { type Event } from "wasp/entities"
-import { type _Event, type _User, type AuthenticatedQueryDefinition } from "wasp/server/_types"
-import { type GetMe, type GetAdminEvents } from "wasp/server/operations"
-import { HttpError } from "wasp/server"
+import { type Event } from "wasp/entities";
+import {
+  type _Event,
+  type _User,
+  type AuthenticatedQueryDefinition,
+} from "wasp/server/_types";
+import { type GetMe, type GetAdminEvents } from "wasp/server/operations";
+import { HttpError } from "wasp/server";
 import { EventStatus } from "./constants";
+import { fetchOrderedEventPage } from "./eventList";
 import type { EventLocationType } from "../reservations/types";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -58,15 +63,18 @@ export const getAdminEvents: GetAdminEvents<
   const orderDir =
     args?.eventDateOrder === "desc" ? ("desc" as const) : ("asc" as const);
 
-  const [events, totalCount] = await Promise.all([
-    context.entities.Event.findMany({
+  const { events, totalCount } = await fetchOrderedEventPage(
+    {
+      count: (query) => context.entities.Event.count(query),
+      findMany: (query) => context.entities.Event.findMany(query),
+    },
+    {
       where: finalWhere,
-      orderBy: [{ date: orderDir }, { startTime: orderDir }],
+      direction: orderDir,
       skip,
       take: pageSize,
-    }),
-    context.entities.Event.count({ where: finalWhere }),
-  ]);
+    },
+  );
 
   const eventIds = events.map((e) => e.id);
   const reservations = await context.entities.Reservation.findMany({
@@ -79,7 +87,8 @@ export const getAdminEvents: GetAdminEvents<
 
   const reservedByEvent: Record<string, number> = {};
   for (const r of reservations) {
-    reservedByEvent[r.eventId] = (reservedByEvent[r.eventId] ?? 0) + (r.seats ?? 1);
+    reservedByEvent[r.eventId] =
+      (reservedByEvent[r.eventId] ?? 0) + (r.seats ?? 1);
   }
 
   const eventsWithReserved = events.map((e) => ({
@@ -91,59 +100,66 @@ export const getAdminEvents: GetAdminEvents<
 };
 
 const parseImageUrlsFromEvent = (raw: Event["imageUrls"]): string[] => {
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw.filter((u): u is string => typeof u === "string")
-  if (typeof raw !== "string") return []
+  if (!raw) return [];
+  if (Array.isArray(raw))
+    return raw.filter((u): u is string => typeof u === "string");
+  if (typeof raw !== "string") return [];
   try {
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((u): u is string => typeof u === "string") : []
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((u): u is string => typeof u === "string")
+      : [];
   } catch {
-    return []
+    return [];
   }
-}
+};
 
-const IMAGES_PAGE_SIZE = 20
+const IMAGES_PAGE_SIZE = 20;
 
 export type GetUploadedImagesInput = {
-  page?: number
-  pageSize?: number
-}
+  page?: number;
+  pageSize?: number;
+};
 
 export type GetUploadedImagesResult = {
-  images: { url: string }[]
-  totalCount: number
-}
+  images: { url: string }[];
+  totalCount: number;
+};
 
 type GetUploadedImagesFn = AuthenticatedQueryDefinition<
   [_Event, _User],
   GetUploadedImagesInput,
   GetUploadedImagesResult
->
+>;
 
 export const getUploadedImages: GetUploadedImagesFn = async (args, context) => {
-  if (!context.user) throw new HttpError(401)
+  if (!context.user) throw new HttpError(401);
   const user = await context.entities.User.findUnique({
     where: { id: context.user.id },
     select: { isAdmin: true },
-  })
-  if (!user?.isAdmin) throw new HttpError(403, "Samo admin može videti galeriju.")
-  const page = Math.max(1, args?.page ?? 1)
-  const pageSize = Math.min(50, Math.max(1, args?.pageSize ?? IMAGES_PAGE_SIZE))
+  });
+  if (!user?.isAdmin)
+    throw new HttpError(403, "Samo admin može videti galeriju.");
+  const page = Math.max(1, args?.page ?? 1);
+  const pageSize = Math.min(
+    50,
+    Math.max(1, args?.pageSize ?? IMAGES_PAGE_SIZE),
+  );
   const events = await context.entities.Event.findMany({
     select: { imageUrls: true },
-  })
-  const urlSet = new Set<string>()
+  });
+  const urlSet = new Set<string>();
   for (const e of events) {
     for (const url of parseImageUrlsFromEvent(e.imageUrls)) {
-      if (url?.trim()) urlSet.add(url.trim())
+      if (url?.trim()) urlSet.add(url.trim());
     }
   }
-  const allUrls = Array.from(urlSet)
-  const totalCount = allUrls.length
-  const skip = (page - 1) * pageSize
-  const images = allUrls.slice(skip, skip + pageSize).map((url) => ({ url }))
-  return { images, totalCount }
-}
+  const allUrls = Array.from(urlSet);
+  const totalCount = allUrls.length;
+  const skip = (page - 1) * pageSize;
+  const images = allUrls.slice(skip, skip + pageSize).map((url) => ({ url }));
+  return { images, totalCount };
+};
 
 export const getAdminEventById: AdminEventById = async ({ id }, context) => {
   if (!context.user) throw new HttpError(401);
@@ -151,7 +167,8 @@ export const getAdminEventById: AdminEventById = async ({ id }, context) => {
     where: { id: context.user.id },
     select: { isAdmin: true },
   });
-  if (!user?.isAdmin) throw new HttpError(403, "Samo admin može videti događaj.");
+  if (!user?.isAdmin)
+    throw new HttpError(403, "Samo admin može videti događaj.");
   const event = await context.entities.Event.findUnique({ where: { id } });
   if (!event) throw new HttpError(404, "Radionica nije pronađena.");
   return event;
